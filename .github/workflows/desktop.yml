@@ -22,20 +22,20 @@ jobs:
             os: linux
             bundles: deb,appimage
             artifact: release-manager-linux-x64
-            paths: linux-packages.tar.gz
+            paths: release-manager-linux-x64.tar.gz
           - name: Linux ARM64
             runner: ubuntu-24.04-arm
             os: linux
             bundles: deb,appimage
             artifact: release-manager-linux-arm64
-            paths: linux-packages.tar.gz
+            paths: release-manager-linux-arm64.tar.gz
           - name: macOS universal
             runner: macos-15
             os: macos
             bundles: app,dmg
             artifact: release-manager-macos-universal
             paths: |
-              macos-app.zip
+              release-manager-macos-universal-app.zip
               src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           - name: Windows x64
             runner: windows-2022
@@ -84,13 +84,13 @@ jobs:
       - name: Archive the Linux packages
         if: matrix.os == 'linux'
         working-directory: src-tauri/target/release/bundle
-        run: tar -czf "$GITHUB_WORKSPACE/linux-packages.tar.gz" appimage/*.AppImage deb/*.deb
+        run: tar -czf "$GITHUB_WORKSPACE/${{ matrix.artifact }}.tar.gz" appimage/*.AppImage deb/*.deb
 
       - name: Archive the macOS app bundle
         if: matrix.os == 'macos'
         run: |
           for app in src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app; do
-            ditto -c -k --sequesterRsrc --keepParent "$app" macos-app.zip
+            ditto -c -k --sequesterRsrc --keepParent "$app" release-manager-macos-universal-app.zip
           done
 
       - uses: actions/upload-artifact@v7
@@ -98,3 +98,31 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.paths }}
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=()
+          while IFS= read -r -d '' file; do
+            files+=("$file")
+          done < <(find dist -type f -print0)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" \
+              --title "Release Manager $GITHUB_REF_NAME" \
+              --generate-notes
+          fi

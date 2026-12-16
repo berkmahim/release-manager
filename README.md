@@ -61,7 +61,7 @@ Universal macOS çıktıları `src-tauri/target/universal-apple-darwin/release/b
 
 ## GitHub Actions ile paketleme
 
-GitHub'da **Actions → Desktop packages → Run workflow** ile paket işini başlatın. `v*` ile eşleşen bir etiket gönderdiğinizde de iş akışı çalışır. Tamamlanan çalışmanın **Artifacts** bölümünde aşağıdaki paketler yer alır.
+GitHub'da **Actions → Desktop packages → Run workflow** ile paket işini başlatın; paketler çalışmanın **Artifacts** bölümünde toplanır. `v*` ile eşleşen bir etiket gönderdiğinizde iş akışı paketleri üretir ve aynı adla bir **GitHub Release** oluşturup paketleri sürüme ekler. Tamamlanan çalışmanın **Artifacts** bölümünde aşağıdaki paketler yer alır.
 
 | Sistem | Mimari | Paket |
 | --- | --- | --- |
@@ -70,3 +70,7 @@ GitHub'da **Actions → Desktop packages → Run workflow** ile paket işini ba�
 | Windows | x64 | NSIS `.exe`, `.msi` |
 
 Linux arşivini açınca AppImage'ın çalıştırma izni korunur. Linux kurulumu WebKitGTK 4.1 destekleyen bir dağıtım gerektirir. İş akışı macOS paketini ad-hoc imzalar. Genel dağıtım için macOS Developer ID ve noter onayı, Windows için Authenticode sertifikası yapılandırılabilir. [Tauri paketleme ve imzalama belgeleri](https://v2.tauri.app/distribute/)
+
+## Lisans
+
+MIT Lisansı altında yayınlanır. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
