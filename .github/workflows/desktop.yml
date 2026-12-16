@@ -1,0 +1,100 @@
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            runner: ubuntu-24.04
+            os: linux
+            bundles: deb,appimage
+            artifact: release-manager-linux-x64
+            paths: linux-packages.tar.gz
+          - name: Linux ARM64
+            runner: ubuntu-24.04-arm
+            os: linux
+            bundles: deb,appimage
+            artifact: release-manager-linux-arm64
+            paths: linux-packages.tar.gz
+          - name: macOS universal
+            runner: macos-15
+            os: macos
+            bundles: app,dmg
+            artifact: release-manager-macos-universal
+            paths: |
+              macos-app.zip
+              src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - name: Windows x64
+            runner: windows-2022
+            os: windows
+            bundles: nsis,msi
+            artifact: release-manager-windows-x64
+            paths: |
+              src-tauri/target/release/bundle/nsis/*.exe
+              src-tauri/target/release/bundle/msi/*.msi
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux system dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl wget file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2t64 xdg-utils
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Linux and Windows packages
+        if: matrix.os != 'macos'
+        run: npm run tauri build -- --bundles ${{ matrix.bundles }}
+
+      - name: Build macOS universal packages
+        if: matrix.os == 'macos'
+        env:
+          APPLE_SIGNING_IDENTITY: '-'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          npm run tauri build -- --target universal-apple-darwin --bundles ${{ matrix.bundles }}
+
+      - name: Archive the Linux packages
+        if: matrix.os == 'linux'
+        working-directory: src-tauri/target/release/bundle
+        run: tar -czf "$GITHUB_WORKSPACE/linux-packages.tar.gz" appimage/*.AppImage deb/*.deb
+
+      - name: Archive the macOS app bundle
+        if: matrix.os == 'macos'
+        run: |
+          for app in src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app; do
+            ditto -c -k --sequesterRsrc --keepParent "$app" macos-app.zip
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.paths }}
+          if-no-files-found: error

@@ -1,0 +1,6 @@
+{
+  "identifier": "main-window",
+  "description": "Desktop workspace window and native dialogs",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-open", "dialog:allow-message"]
+}
