@@ -30,7 +30,7 @@ jobs:
             artifact: release-manager-linux-arm64
             paths: release-manager-linux-arm64.tar.gz
           - name: macOS universal
-            runner: macos-15
+            runner: macos-15-intel
             os: macos
             bundles: app,dmg
             artifact: release-manager-macos-universal
